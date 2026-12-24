@@ -14,11 +14,50 @@ python analyze.py --corpus corpus --tokenizers gpt2,llama3,gemma --out results
   - GPT-2 (50k, English-centric; the report's choice)
   - Llama-3 (128k, the same vocab size as the serving model)
   - Gemma (256k, multilingual, strong Indic coverage)
+  - MuRIL (`hf:google/muril-base-cased`, 197k WordPiece, trained on Indian languages), an Indic-specific reference point
 - Four denominators, computed on exactly the tokenized string: whitespace word, grapheme cluster (`\X`), UTF-8 byte, parallel sentence.
 - 95% CI on the per-sentence premium by paired bootstrap over sentence ids (2,000 resamples).
 
-## Results
-`TODO:` paste `results/results.md` here (both tables), then write 3–4 sentences on what *you* see.
+## Results (FLORES+ devtest, 1,012 sentences, `results/results.md` has every raw rate)
+
+```
+python analyze.py --corpus corpus --tokenizers gpt2,llama3,gemma,hf:google/muril-base-cased --out results
+```
+
+**Token premium vs English per parallel sentence** (95% paired-bootstrap CI ≈ ±1% everywhere, see results.md):
+
+| tokenizer (vocab) | hin | mar | ben | kan | tam | tel | mal |
+|---|---|---|---|---|---|---|---|
+| GPT-2 (50k, the report's) | 7.42 | 7.85 | 9.60 | 13.57 | 15.53 | 12.96 | 15.16 |
+| **Llama-3 (128k, proxy for ours)** | **2.52** | **2.79** | **5.84** | **8.84** | **7.64** | **8.28** | **8.93** |
+| Gemma (256k, multilingual) | 1.86 | 2.25 | 2.67 | 3.29 | 2.60 | 2.86 | 3.24 |
+| MuRIL (197k, Indic-specific)* | 1.16 | 1.06 | 1.00 | 1.06 | 1.06 | 1.20 | 1.18 |
+
+**The same data under different denominators (Llama-3):**
+
+| lang | per word | per grapheme | per byte | **per sentence** |
+|---|---|---|---|---|
+| hin | 2.15 | 3.87 | 0.99 | **2.52** |
+| mar | 3.21 | 4.60 | 1.04 | **2.79** |
+| ben | 6.55 | 9.45 | 2.21 | **5.84** |
+| kan | 12.03 | 12.97 | 3.12 | **8.84** |
+| tam | 9.98 | 10.12 | 2.40 | **7.64** |
+| tel | 10.71 | 14.32 | 3.10 | **8.28** |
+| mal | 13.10 | 14.86 | 2.87 | **8.93** |
+
+**What the tables show:**
+1. **The tokenizer is the main factor.** Hindi costs 7.42× English under GPT-2, 2.52× under Llama-3, 1.86× under Gemma and 1.16× under MuRIL, for the same sentences. The premium is mostly a property of the vocabulary, not of the language.
+2. **"Indic" is not one bucket.** Under Llama-3, the two Devanagari languages cost ~2.5–2.8×, Bengali 5.8× and the Dravidian languages 7.6–8.9×. Bengali is closely related to Hindi but costs 2.3× as much, which points to script coverage in the vocabulary rather than the language.
+3. **Per-word is biased in opposite directions.** It *understates* Hindi (2.15 vs 2.52, −15%) and *overstates* Malayalam (13.10 vs 8.93, +47%). This holds for all four tokenizers. Marathi is written in Devanagari but is more agglutinative, and per-word overstates it (3.21 vs 2.79). So the bias follows **morphology, not script**.
+4. **Per-byte would hide the problem.** It says Llama-3's Hindi costs the same as English (0.99) while the real per-sentence cost is 2.52×, because Devanagari is 3 UTF-8 bytes per code point.
+5. **Sampling noise is not the issue.** With 1,012 sentences the CIs are about ±1%. The remaining uncertainty is about domain (A1), not sample size.
+
+\*MuRIL caveats, measured: its BERT-style tokenizer silently **deletes zero-width (non-)joiners** (U+200C/U+200D). That makes 290 Kannada, 250 Malayalam and 185 Telugu lines fail to round-trip, and undercounts tokens by at most ~1.8%. `[UNK]` is ≤0.4% of tokens (Telugu worst). MuRIL is an encoder-only (BERT) tokenizer, so it shows what an Indic-focused vocabulary *can* achieve; it is not a model we could serve for generation.
+
+**The three expectations listed before the run:**
+- (i) Llama-3 ~2× on Hindi but much worse on Dravidian: **holds** (2.52 vs 7.6–8.9).
+- (ii) Per-word overstates Dravidian and understates Hindi: **holds** for every tokenizer.
+- (iii) Per-byte makes Devanagari look cheaper than English: **only partly.** Gemma, yes (0.73). Llama-3 shows parity (0.99), not cheaper. Either way per-byte hides a 2.5× real cost.
 
 For reference, the same pipeline on the two small genuinely-parallel texts available while building it. These are **pipeline checks, not results**:
 - 4 translated starter pairs, Hindi per-sentence premium:
@@ -39,12 +78,7 @@ For reference, the same pipeline on the two small genuinely-parallel texts avail
 
   Legal register and OCR noise apply.
 
-Things to check against those expectations when FLORES numbers arrive:
-- (i) Does Llama-3 stay ~2× on Hindi but much worse on Dravidian?
-- (ii) Does per-word overstate Dravidian and understate Hindi?
-- (iii) Does per-byte make Devanagari look *cheaper* than English (Llama-3 per-byte hin/eng was 0.89 on the 4 starter pairs, 0.96 on the full non-parallel starter files) purely because Devanagari is 3 bytes per code point?
-
-If any of these fails on FLORES, say so. That is a notebook entry.
+How well the small checks predicted FLORES (Llama-3): the 4 starter pairs gave Hindi 1.91 (FLORES 2.52, too low). UDHR was close: kan 9.44 / tam 9.74 / mal 8.65 vs FLORES 8.84 / 7.64 / 8.93. Four sentences are not enough to estimate a premium.
 
 ## Which single number should drive routing and cost?
 

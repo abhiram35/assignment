@@ -1,0 +1,103 @@
+tokenizer: gpt2
+lang      fertility (tok/word)    tok/char
+------------------------------------------
+eng                       1.27       0.226
+hin                       7.45       1.579
+
+hin is 5.89x the fertility of eng (worse tokenization)
+tokenizer: gpt2
+config                                    eng t/w  hin t/w  hin/eng  eng t/c  hin t/c  hin/eng
+original (reproduces REPORT_v0)             1.265    7.448    5.887    0.226    1.579    6.998
+only split -> whitespace                    1.283    7.598    5.922    0.226    1.579    6.998
+only lower -> False                         1.229    7.448    6.059    0.220    1.579    7.192
+only agg -> ratio_of_sums                   1.253    7.403    5.908    0.221    1.583    7.162
+only nfc -> False                           1.265    7.448    5.887    0.226    1.579    6.998
+only chars -> graphemes                     1.265    7.448    5.887    0.226    2.450   10.857
+all 3 code fixes (split, lower, agg)        1.231    7.525    6.114    0.214    1.583    7.386
+
+delta of hin/eng fertility ratio vs original:
+  only split -> whitespace                +0.035  (+0.6%)
+  only lower -> False                     +0.172  (+2.9%)
+  only agg -> ratio_of_sums               +0.020  (+0.3%)
+  only nfc -> False                       +0.000  (+0.0%)
+  only chars -> graphemes                 +0.000  (+0.0%)
+  all 3 code fixes (split, lower, agg)    +0.227  (+3.8%)
+tokenizer: llama3
+config                                    eng t/w  hin t/w  hin/eng  eng t/c  hin t/c  hin/eng
+original (reproduces REPORT_v0)             1.227    2.555    2.083    0.218    0.541    2.479
+only split -> whitespace                    1.243    2.605    2.096    0.218    0.541    2.479
+only lower -> False                         1.217    2.555    2.100    0.217    0.541    2.493
+only agg -> ratio_of_sums                   1.215    2.516    2.071    0.214    0.538    2.510
+only nfc -> False                           1.227    2.555    2.083    0.218    0.541    2.479
+only chars -> graphemes                     1.227    2.555    2.083    0.218    0.844    3.868
+all 3 code fixes (split, lower, agg)        1.218    2.557    2.100    0.212    0.538    2.537
+
+delta of hin/eng fertility ratio vs original:
+  only split -> whitespace                +0.013  (+0.6%)
+  only lower -> False                     +0.017  (+0.8%)
+  only agg -> ratio_of_sums               -0.012  (-0.6%)
+  only nfc -> False                       +0.000  (+0.0%)
+  only chars -> graphemes                 +0.000  (+0.0%)
+  all 3 code fixes (split, lower, agg)    +0.017  (+0.8%)
+tokenizer: gemma
+config                                    eng t/w  hin t/w  hin/eng  eng t/c  hin t/c  hin/eng
+original (reproduces REPORT_v0)             1.188    1.880    1.583    0.212    0.400    1.881
+only split -> whitespace                    1.204    1.923    1.598    0.212    0.400    1.881
+only lower -> False                         1.175    1.880    1.600    0.211    0.400    1.895
+only agg -> ratio_of_sums                   1.177    1.871    1.589    0.208    0.400    1.927
+only nfc -> False                           1.188    1.880    1.583    0.212    0.400    1.881
+only chars -> graphemes                     1.188    1.880    1.583    0.212    0.618    2.911
+all 3 code fixes (split, lower, agg)        1.179    1.902    1.612    0.205    0.400    1.948
+
+delta of hin/eng fertility ratio vs original:
+  only split -> whitespace                +0.015  (+0.9%)
+  only lower -> False                     +0.017  (+1.1%)
+  only agg -> ratio_of_sums               +0.006  (+0.4%)
+  only nfc -> False                       +0.000  (+0.0%)
+  only chars -> graphemes                 +0.000  (+0.0%)
+  all 3 code fixes (split, lower, agg)    +0.029  (+1.9%)
+== 1. split(' ') vs split() ==
+  eng line 7: split(' ')=8 words, split()=7  -> ['Please', 'keep', 'the', 'books', '', 'in', 'the', 'cupboard.']
+  hin line 10: split(' ')=6 words, split()=5  -> ['किताबें', '', 'अलमारी', 'में', 'रखी', 'हैं।']
+
+== 2. lowercasing, GPT-2 tokens per English line (orig -> lower) ==
+  eng line 2: 8 -> 9 (+1)  words that change: ['Thursday.']
+  eng line 6: 10 -> 11 (+1)  words that change: ['NASA']
+  eng line 10: 12 -> 13 (+1)  words that change: ['GPU']
+  total eng tokens: 96 cased vs 99 lowercased
+  total hin tokens: 459 cased vs 459 lowercased (Devanagari has no case)
+
+== 3. NFC ==
+  eng: NFC(text) == text -> True; NFD would change False
+  hin: NFC(text) == text -> True; NFD would change False
+  'फ़' precomposed U+095E -> 2 gpt2 tokens; PHA+NUKTA -> 4 tokens; NFC maps both to the same string: True
+  in context 'दफ़्तर': 10 vs 12 gpt2 tokens
+
+== 4. are the files parallel? (line i of each, side by side) ==
+   1 | Bengaluru International Airport handled recor | मुझे सुबह की चाय बहुत पसंद है।
+   2 | The Quarterly Review meeting moved to Thursda | बेंगलुरु में आज हल्की बारिश हो रही है।
+   3 | I bought this book yesterday from a small sho | यह किताब मैंने कल ही खरीदी थी।
+   4 | Children are playing cricket on the ground.   | हम अगले हफ़्ते मैसूर जा रहे हैं।
+   5 | The train arrived exactly on time.            | क्या तुमने खाना खा लिया?
+   6 | NASA and ISRO announced a joint mission updat | ट्रेन ठीक समय पर पहुँची।
+   7 | Please keep the books  in the cupboard.       | बच्चे मैदान में क्रिकेट खेल रहे हैं।
+   8 | We are visiting Mysuru next week.             | मुझे थोड़ा पानी चाहिए।
+   9 | Do you want tea or coffee?                    | आज दफ़्तर में बहुत काम था।
+  10 | The GPU cluster ran out of memory during the  | किताबें  अलमारी में रखी हैं।
+
+== 5. code points / graphemes / UTF-8 bytes per whitespace word ==
+  eng: 4.86 code points/word, 4.86 graphemes/word, 4.86 bytes/word
+  hin: 3.90 code points/word, 2.23 graphemes/word, 11.67 bytes/word
+
+== 6. tokens per UTF-8 byte (1.0 = no compression at all) ==
+  gpt2    eng 0.214   hin 0.601   hin/eng 2.80
+  llama3  eng 0.212   hin 0.204   hin/eng 0.96
+  gemma   eng 0.205   hin 0.152   hin/eng 0.74
+
+== 7. the 4 pairs that are translations: per-word vs per-sentence ratio ==
+  gpt2    tokens/sentence hin/eng = 5.74   tokens/word hin/eng = 6.21   (words: eng 26, hin 24)
+  llama3  tokens/sentence hin/eng = 1.88   tokens/word hin/eng = 2.04   (words: eng 26, hin 24)
+  gemma   tokens/sentence hin/eng = 1.59   tokens/word hin/eng = 1.73   (words: eng 26, hin 24)
+
+== 8. tok/char ratio = tok/word ratio x (words/char ratio) at corpus level ==
+  (t/c)_hin/(t/c)_eng = 7.3862;  fert ratio x (w/c ratio) = 7.3862  -> same numerator, not independent

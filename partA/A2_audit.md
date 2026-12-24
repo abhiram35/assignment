@@ -21,7 +21,7 @@ python mechanisms.py $S/eng_sample.txt $S/hin_sample.txt                        
 | # | flaw | evidence (GPT-2) | effect on hin/eng fertility ratio |
 |---|---|---|---|
 | 1 | `line.split(" ")` counts empty strings on repeated spaces (also misses tabs/NBSP) | eng l.7 `'books', '', 'in'` → 8 words vs 7; hin l.10 → 6 vs 5 | 5.887 → 5.922 (**+0.6%**). Inflates word counts, so it **understates** fertility on any line with irregular whitespace. Small here, but it grows with how messy the data is. |
-| 2 | `line.lower()` tokenizes text production never sees, and the bias only hits Latin script | GPT-2 English tokens 96 cased → 99 lowercased (`Thursday.`, `NASA`, `GPU` each +1); Hindi 459 → 459 (no case in Devanagari) | eng fertility 1.229 → 1.265; ratio 6.059 → 5.887. Lowercasing **understates** the gap by **2.9%**. |
+| 2 | `line.lower()` tokenizes text production never sees, and the bias only hits Latin script | GPT-2 English tokens 96 cased → 99 lowercased (`Thursday.`, `NASA`, `GPU` each +1); Hindi 459 → 459 (no case in Devanagari) | eng fertility 1.229 → 1.265; ratio 6.059 → 5.887. Lowercasing **understates** the gap by **2.9%**. It holds on FLORES+ too (`python audit/lower_flores.py`): lowercasing the 1,012 English sentences adds +3.5% tokens (GPT-2), +1.8% (Llama-3), +1.3% (Gemma). |
 | 3 | Mean of per-line ratios instead of total tokens / total words (cost is a ratio of sums) | — | 5.887 → 5.908 (+0.3%) for GPT-2, −0.6% for Llama-3. **Small, and the sign depends on the tokenizer**: right fix, minor impact on this data. |
 
 All three fixed together: 5.887 → 6.114 (+3.8%) for GPT-2, +0.8% for Llama-3, +1.9% for Gemma.
@@ -63,6 +63,14 @@ This is by far the largest effect in the audit. The routing decision must be mea
 - On these files it is a no-op: `NFC(text) == text` for both, and the ablation delta is exactly **0.000** for every tokenizer.
 - It is the *correct* thing to do. Canonically-equivalent spellings tokenize differently: 'फ़' precomposed (U+095E) is 2 GPT-2 tokens vs 4 as PHA+NUKTA, and 'दफ़्तर' is 10 vs 12. NFC maps both to one form, so the comparison doesn't depend on which keyboard or IME produced the text.
 - Removing it would be the bug.
+- **On real data it matters.** FLORES+ arrives partly un-normalized: NFC rewrites 93 Hindi and 609 of 1,012 Bengali lines. Measured with `python audit/nfc_flores.py` (from `partA/`), token totals raw → NFC:
+
+  | | GPT-2 | Llama-3 | Gemma |
+  |---|---|---|---|
+  | hin | +0.11% | −0.00% | −0.11% |
+  | ben | +0.51% | **+1.45%** | −0.60% |
+
+  The effect is small, and its **sign depends on the tokenizer**. So NFC is not "free"; it makes the comparison reproducible. If production users send un-normalized text, the cost should be measured on what they actually send.
 
 (Also harmless: `random.seed(1337)`, since nothing in the script draws a random number, and `.strip()`, which removes only the newline and edge whitespace.)
 

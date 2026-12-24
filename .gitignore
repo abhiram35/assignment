@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
+
+# FLORES+ text is gated (terms forbid public re-sharing); rebuild with partA/prep_flores.py
+partA/corpus/*.txt

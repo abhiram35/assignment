@@ -37,7 +37,7 @@ echo Then paste a READ token from https://huggingface.co/settings/tokens when as
 echo == 4/4 FLORES+ prep + analysis ==
 pushd partA
 "%PY%" prep_flores.py --out corpus --split devtest || goto :err
-"%PY%" analyze.py --corpus corpus --tokenizers gpt2,llama3,gemma --out results || goto :err
+"%PY%" analyze.py --corpus corpus --tokenizers gpt2,llama3,gemma,hf:google/muril-base-cased --out results || goto :err
 popd
 echo.
 echo DONE. Results: partA\results\results.md    Corpus log: partA\corpus\MANIFEST.json

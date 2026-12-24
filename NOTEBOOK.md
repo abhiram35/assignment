@@ -1,6 +1,6 @@
 # Lab notebook
 
-Format: hypothesis → experiment → result → revision. Entries 1–14 are from the first working session (2026-12-21), done with Claude as described in AI_USAGE.md. From entry 15 on, the entries are mine.
+Format: hypothesis → experiment → result → revision. Entries 1–14 are from the first working session (2026-12-21), done with Claude as described in AI_USAGE.md. Entries 15–18 are from a second working session with Claude (2026-12-24), in which the FLORES+ run was done.
 
 ---
 
@@ -76,11 +76,50 @@ Format: hypothesis → experiment → result → revision. Entries 1–14 are fr
 
 ---
 
-### 15. FLORES run *(mine)*
-- `TODO:` hypothesis before running (write down what you expect from entry 11 *before* you look).
-- Command, MANIFEST counts (how many lines did NFC change?), results table.
-- What matched, what didn't.
+### 15. FLORES run
+- **Predictions, recorded before running `analyze.py`.** These were extrapolated from the small checks in entries 9 and 11 and picked from options Claude laid out. They are not an independent forecast.
+  - Llama-3 Hindi per-sentence premium **under 2×** (near the starter pairs' 1.91, on the theory that UDHR's 2.83 was inflated by its legal register).
+  - Llama-3 Dravidian **about 4–7×** (same theory: UDHR's 8.7–9.7× inflated by register and OCR noise).
+  - Gemma on Dravidian **≈ ⅓ of Llama-3**.
+  - Per-word **overstates** Dravidian and **understates** Hindi.
+- **Corpus build** (`python prep_flores.py --out corpus --split devtest`):
+  - 8 langs × 1,012 sentences, ids identical across languages.
+  - Lines changed by whitespace collapse / NFC: eng 0/0, hin 6/93, kan 208/7, tam 75/2, tel 136/1, mal 54/4, ben 71/**609**, mar 57/0.
+  - **Surprise:** NFC was a no-op on the starter files, but it rewrites 609 of 1,012 Bengali lines (see entry 17).
+- **Run:** `python analyze.py --corpus corpus --tokenizers gpt2,llama3,gemma,hf:google/muril-base-cased --out results`
 
-### 16+. *(mine)*
-- Re-derive B1 by hand. Try an extra tokenizer (e.g. `hf:google/muril-base-cased`).
-- Anything that surprised you.
+  | Llama-3 per-sentence premium | hin | mar | ben | kan | tam | tel | mal |
+  |---|---|---|---|---|---|---|---|
+  | FLORES | 2.52 | 2.79 | 5.84 | 8.84 | 7.64 | 8.28 | 8.93 |
+  | UDHR (entry 11) | 2.83 | – | – | 9.44 | 9.74 | – | 8.65 |
+
+- **What didn't match:**
+  - Hindi is 2.52, not under 2×. The 4 starter pairs (1.91) were simply too few.
+  - Dravidian is 7.6–8.9×, not 4–7×. UDHR was *not* badly inflated: Kannada and Malayalam are within 7% of it. Tamil is the exception (UDHR 9.74 vs FLORES 7.64, −22%), unexplained.
+  - **Revision:** the "UDHR is noisy, so discount it" theory was wrong. Document-level UDHR was a decent estimate, while n = 4 sentence pairs was not.
+- **What matched:**
+  - Gemma/Llama-3 on Dravidian = 0.34–0.37 (kan 3.29/8.84, tam 2.60/7.64, tel 2.86/8.28, mal 3.24/8.93).
+  - Per-word direction holds for **every** tokenizer: hin understated (Llama-3 2.15 vs 2.52), Dravidian overstated (mal 13.10 vs 8.93).
+- **Surprises:**
+  - Marathi is Devanagari like Hindi, yet per-word *overstates* it (3.21 vs 2.79), like the Dravidian languages. So the per-word bias follows morphology (agglutination), not script.
+  - Bengali is 2.3× Hindi under Llama-3 (5.84 vs 2.52) despite the related language. This is about vocab coverage of the script.
+- **CIs are ±1%.** At n = 1,012, sampling noise is no longer the limiting factor. Domain is.
+
+### 16. MuRIL: too good to be true?
+- **Hypothesis:** an Indic-specific vocab should be cheapest. But a premium of ~1.0 for Bengali looks suspicious: maybe WordPiece emits `[UNK]` for unknown characters and undercounts.
+- **Experiment:** count `[UNK]` and check that decode(encode(s)) == s (ignoring spaces) on every line.
+- **Result:** `[UNK]` is negligible (≤0.4%, Telugu worst). But round-trip **fails** on 290 kan / 250 mal / 185 tel / 28 mar lines. Every failure is explained by MuRIL deleting zero-width non-joiner/joiner (U+200C/U+200D) or by `[UNK]`.
+- **Effect:** at most ~1.8% undercount (528 such characters vs 29,382 Kannada tokens). The headline stands: MuRIL is 1.00–1.20× for every language.
+- **Revision:** keep MuRIL as a "what an Indic vocab can do" reference, not a serving option. It is an encoder-only BERT tokenizer and is lossy on Indic text.
+- **Dead end on the way:** `hf:` tokenizers crashed at first because `transformers` wasn't in requirements.txt. Fixed.
+
+### 17. NFC on real data
+- **Hypothesis:** NFC rewrote 609 Bengali lines, so it might change token counts.
+- **Experiment:** `python audit/nfc_flores.py`, which tokenizes raw FLORES text with and without NFC.
+- **Result:**
+  - Bengali tokens: GPT-2 +0.51%, **Llama-3 +1.45%**, Gemma −0.60%.
+  - Hindi: within ±0.11%.
+- **Revision to A2:** NFC is still the right call (reproducible, one canonical form), but it isn't neutral. The sign depends on the tokenizer, so measure production cost on the text users actually send.
+
+### 18. *(mine)* Re-deriving by hand
+- `TODO (do this yourself):` re-derive B1 (KV bytes/token and the 25-sequence capacity) and the B3 goodput with a calculator, and write what you got and anything that confused you.

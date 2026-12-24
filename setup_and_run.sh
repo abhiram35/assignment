@@ -19,5 +19,5 @@ echo "First accept the terms at https://huggingface.co/datasets/openlanguagedata
 echo "Then paste a READ token from https://huggingface.co/settings/tokens when asked."
 hf auth login
 echo "== 4/4 FLORES+ prep + analysis =="
-(cd partA && python prep_flores.py --out corpus --split devtest && python analyze.py --corpus corpus --tokenizers gpt2,llama3,gemma --out results)
+(cd partA && python prep_flores.py --out corpus --split devtest && python analyze.py --corpus corpus --tokenizers gpt2,llama3,gemma,hf:google/muril-base-cased --out results)
 echo "DONE. Results: partA/results/results.md   Corpus log: partA/corpus/MANIFEST.json"

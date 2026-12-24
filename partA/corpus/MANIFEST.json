@@ -1,0 +1,54 @@
+{
+  "source": "openlanguagedata/flores_plus",
+  "split": "devtest",
+  "langs": {
+    "eng": {
+      "config": "eng_Latn",
+      "n": 1012,
+      "whitespace_collapsed": 0,
+      "nfc_changed": 0
+    },
+    "hin": {
+      "config": "hin_Deva",
+      "n": 1012,
+      "whitespace_collapsed": 6,
+      "nfc_changed": 93
+    },
+    "kan": {
+      "config": "kan_Knda",
+      "n": 1012,
+      "whitespace_collapsed": 208,
+      "nfc_changed": 7
+    },
+    "tam": {
+      "config": "tam_Taml",
+      "n": 1012,
+      "whitespace_collapsed": 75,
+      "nfc_changed": 2
+    },
+    "tel": {
+      "config": "tel_Telu",
+      "n": 1012,
+      "whitespace_collapsed": 136,
+      "nfc_changed": 1
+    },
+    "mal": {
+      "config": "mal_Mlym",
+      "n": 1012,
+      "whitespace_collapsed": 54,
+      "nfc_changed": 4
+    },
+    "ben": {
+      "config": "ben_Beng",
+      "n": 1012,
+      "whitespace_collapsed": 71,
+      "nfc_changed": 609
+    },
+    "mar": {
+      "config": "mar_Deva",
+      "n": 1012,
+      "whitespace_collapsed": 57,
+      "nfc_changed": 0
+    }
+  }
+}
