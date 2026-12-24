@@ -83,7 +83,7 @@ def main():
                              **{f"prem_{k}": round(m[k] / me[k], 3) for k in m},
                              prem_sent_ci_lo=round(lo, 3), prem_sent_ci_hi=round(hi, 3)))
 
-    with open(os.path.join(a.out, "results.csv"), "w", newline="") as f:
+    with open(os.path.join(a.out, "results.csv"), "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=list(rows[0]))
         wr.writeheader()
         wr.writerows(rows)
@@ -100,7 +100,7 @@ def main():
     md += [f"| {r['tokenizer']} | {r['lang']} | {r['prem_tok_word']:.2f} | {r['prem_tok_graph']:.2f} | "
            f"{r['prem_tok_byte']:.2f} | **{r['prem_tok_sent']:.2f}** [{r['prem_sent_ci_lo']:.2f}, "
            f"{r['prem_sent_ci_hi']:.2f}] |" for r in rows if r["lang"] != "eng"]
-    open(os.path.join(a.out, "results.md"), "w").write("\n".join(md) + "\n")
+    open(os.path.join(a.out, "results.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     print("\n".join(md))
 
 

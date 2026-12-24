@@ -1,7 +1,8 @@
 """One-factor-at-a-time ablation of fertility.py.
 
-Re-implements analyze() with each suspected flaw behind a switch, checks that the
-all-original configuration reproduces fertility.py byte-for-byte in its outputs,
+Re-implements analyze() with each suspected flaw behind a switch, asserts that the
+all-original configuration gives exactly the same numbers as fertility.py's own
+read_lines() + analyze() (imported from --fertility; the script aborts otherwise),
 then flips ONE switch at a time (and finally all fixes together) and prints the
 effect on eng / hin fertility and on the hin/eng ratio that drives REPORT_v0.
 
@@ -10,6 +11,7 @@ Usage:
                    --hin ../../starter_kit/corpus_sample/hin_sample.txt --tokenizer gpt2
 """
 import argparse
+import importlib.util
 import os
 import sys
 import unicodedata
@@ -64,13 +66,27 @@ def row(name, cfg, eng_path, hin_path, encode):
     return name, e[0], h[0], h[0] / e[0], e[1], h[1], h[1] / e[1]
 
 
+def check_against_original(fertility_path, paths, encode):
+    """The 'original' row must equal the intern's own code, or every delta below is meaningless."""
+    spec = importlib.util.spec_from_file_location("fertility", fertility_path)
+    fert = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fert)
+    for p in paths:
+        theirs = fert.analyze(fert.read_lines(p), encode)
+        ours = metric(read(p, ORIGINAL["nfc"]), encode, ORIGINAL)
+        assert all(abs(a - b) < 1e-12 for a, b in zip(theirs, ours)), f"{p}: ablate {ours} != fertility.py {theirs}"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--eng", required=True)
     ap.add_argument("--hin", required=True)
     ap.add_argument("--tokenizer", default="gpt2")
+    ap.add_argument("--fertility", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                        "..", "..", "starter_kit", "fertility.py"))
     a = ap.parse_args()
     enc = toks.load(a.tokenizer)
+    check_against_original(a.fertility, (a.eng, a.hin), enc)
 
     rows = [row("original (reproduces REPORT_v0)", ORIGINAL, a.eng, a.hin, enc)]
     for k, v in FIXES.items():

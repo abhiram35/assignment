@@ -1,6 +1,6 @@
 # Part B — Capacity reconciliation
 
-Every number here is printed by `python capacity.py ../starter_kit/bench/bench_log.csv`.
+Every number here is printed by `python capacity.py ../starter_kit/bench/bench_log.csv`. Spec values are flags defaulting to `model_spec.md`, so counterfactuals rerun in one line, e.g. `--kv-bytes 1` (fp8 KV → 51.4 sequences), `--gpu-gb 48`, `--kv-heads 24` (no GQA → 8.6).
 
 ## B1. KV cache from the spec, checked against the log
 
@@ -63,7 +63,7 @@ Cross-check from the latency columns: 24 × 1000 / 96.07 ms = 249.8 tok/s. This 
 
 Both report conclusions invert:
 - **Longer prompts give *lower* goodput.** At batch 16: 294.5 gen tok/s (prompt 512) vs 163.9 (prompt 3584), −44%.
-- **Batch 48 does not give 3200.** 3200 is 1607.4 × 2, a linear extrapolation of the inflated counter past the KV limit. Measured batch 48: 1298.5 reported, **162.3 generated tok/s**.
+- **Batch 48 does not give 3200.** 3200 is 1607.4 × 2, a linear extrapolation of the inflated counter past the KV limit. Measured batch 48: 1298.5 reported, **162.3 generated tok/s**. (Even "~1600 tok/s, best observed" is wrong on its own terms: the counter's highest row is 2267.3, at batch 64 with *short* prompts. 1607.4 is only the long-prompt peak.)
 
 **What the report should have said:**
 > "On one L4 with 3.5k-token prompts and 512-token replies, generated-token throughput peaks at ~200 tok/s at 24 concurrent requests. Above ~25 concurrent long requests the KV cache is full, requests get preempted, and throughput falls (162 tok/s at 48). Longer prompts reduce generated throughput (164 vs 294 tok/s at batch 16). Plan capacity in generated tokens/s for the expected prompt-length mix, with per-GPU concurrency capped by KV memory (~25 × 4k-token sequences)."
