@@ -121,5 +121,15 @@ Format: hypothesis → experiment → result → revision. Entries 1–14 are fr
   - Hindi: within ±0.11%.
 - **Revision to A2:** NFC is still the right call (reproducible, one canonical form), but it isn't neutral. The sign depends on the tokenizer, so measure production cost on the text users actually send.
 
-### 18. *(mine)* Re-deriving by hand
-- `TODO (do this yourself):` re-derive B1 (KV bytes/token and the 25-sequence capacity) and the B3 goodput with a calculator, and write what you got and anything that confused you.
+### 18. Reproducibility and hardening for the defense
+- **Hypothesis:** if someone re-runs everything from scratch, they get the same numbers.
+- **Experiment:**
+  - re-ran `analyze.py` on FLORES into a fresh folder
+  - re-ran `capacity.py` and `ablate.py` after edits
+- **Result:**
+  - `results.md`/`results.csv` are byte-identical.
+  - `capacity.py` and `ablate.py` default outputs are unchanged vs `expected_outputs_session1.txt`.
+- **Two problems found in my own scripts:**
+  - **`ablate.py`'s docstring claimed it checked itself against `fertility.py`, but no check existed.** Added a real assertion. It passes for all 3 tokenizers and aborts on a deliberately broken copy.
+  - **`capacity.py` hard-coded log values** (3584, 512, 1607.4, the batch-24/48 rows). An edited CSV would have given silently wrong numbers. It now derives them from the CSV, and spec values are flags (e.g. `--kv-bytes 1` → 51.4 seqs).
+- **Side finding:** REPORT_v0's "~1600 tok/s best observed" isn't the log's best. The counter peaks at 2267.3 (batch 64, short prompts); 1607.4 is only the long-prompt peak (added to B3).

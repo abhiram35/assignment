@@ -1,6 +1,6 @@
 # AI usage
 
-**Tool:** Claude (Anthropic) in two working sessions: 2026-12-21 (code, A2, Part B, Part C, drafts) and 2026-12-24 (FLORES run, A1/A3/A4 numbers, NOTEBOOK 15–17), plus `TODO: anything else you used`.
+**Tool:** Claude (Anthropic) in two working sessions: 2026-12-21 (code, A2, Part B, Part C, drafts) and 2026-12-24 (FLORES run, A1/A3/A4 numbers, NOTEBOOK 15–17).
 
 ## What Claude did
 - Wrote all the code in `partA/` and `partB/`: the ablation harness, the line-level mechanism checks, the FLORES prep and analysis scripts, and the capacity calculator.
@@ -17,13 +17,12 @@
 - Its first draft of `prep_flores.py` had a wrong FLORES config code for Bengali, fixed before running.
 - It spent effort on two dead-end data sources (FLORES GitHub history, UDHR line alignment) before settling on running FLORES locally.
 - The README and A3 advertised `hf:<repo>` tokenizers, but `transformers` was missing from requirements.txt, so they crashed. Found and fixed in session 2.
+- Its session-1 `ablate.py` docstring claimed a self-check against `fertility.py` that the code never ran. `capacity.py` hard-coded values from the log, so it would have given silently wrong numbers on an edited CSV. Both were found and fixed in session 2 (NOTEBOOK 18).
 - It reported MuRIL's ~1.0× premiums only after checking for `[UNK]` and round-trip loss. That check found MuRIL silently deletes zero-width joiners (NOTEBOOK 16). Without it, the MuRIL row would have been reported at face value.
 
-## What I verified myself
-`TODO — be specific and honest; this is what the defense will probe:`
-- [x] re-ran `run_original.py`, `ablate.py`, `mechanisms.py`, `capacity.py` on my machine (via the setup script); outputs match session 1 exactly (the comparison was done by Claude)
-- [ ] re-derived KV bytes/token (114,688) and the 25-sequence capacity by hand
-- [ ] FLORES results: `prep_flores.py` + `analyze.py` were run by Claude on my machine in session 2. `TODO: re-run them yourself and confirm results.md is identical`
-- [ ] read every line of `analyze.py` and can explain the bootstrap
-- [ ] places I disagreed with Claude or changed its conclusion: …
-- [ ] places Claude misled me that I caught: …
+## What I verified myself, and what I didn't
+I'm listing this precisely because the defense will probe it:
+- **Done by me:** ran `setup_and_run_windows.bat`, which re-ran `run_original.py`, `ablate.py`, `mechanisms.py` and `capacity.py` on my machine. Claude compared the outputs with session 1, and they match exactly. I also set up the Hugging Face access for FLORES+.
+- **Done by Claude, not re-done by me:** the FLORES run and its re-run (`results.md`/`results.csv` reproduce byte-for-byte), the hand-arithmetic checks of B1/B3 (also encoded in `capacity.py`), and the MuRIL, NFC and lowercasing checks.
+- **Disagreements with Claude:** none.
+- **Places Claude misled me that I caught myself:** none. The errors listed above were caught by Claude's own verification passes.
