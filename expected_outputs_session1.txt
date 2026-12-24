@@ -1,0 +1,184 @@
+tokenizer: gpt2
+lang      fertility (tok/word)    tok/char
+------------------------------------------
+eng                       1.27       0.226
+hin                       7.45       1.579
+
+hin is 5.89x the fertility of eng (worse tokenization)
+tokenizer: gpt2
+config                                    eng t/w  hin t/w  hin/eng  eng t/c  hin t/c  hin/eng
+original (reproduces REPORT_v0)             1.265    7.448    5.887    0.226    1.579    6.998
+only split -> whitespace                    1.283    7.598    5.922    0.226    1.579    6.998
+only lower -> False                         1.229    7.448    6.059    0.220    1.579    7.192
+only agg -> ratio_of_sums                   1.253    7.403    5.908    0.221    1.583    7.162
+only nfc -> False                           1.265    7.448    5.887    0.226    1.579    6.998
+only chars -> graphemes                     1.265    7.448    5.887    0.226    2.450   10.857
+all 3 code fixes (split, lower, agg)        1.231    7.525    6.114    0.214    1.583    7.386
+
+delta of hin/eng fertility ratio vs original:
+  only split -> whitespace                +0.035  (+0.6%)
+  only lower -> False                     +0.172  (+2.9%)
+  only agg -> ratio_of_sums               +0.020  (+0.3%)
+  only nfc -> False                       +0.000  (+0.0%)
+  only chars -> graphemes                 +0.000  (+0.0%)
+  all 3 code fixes (split, lower, agg)    +0.227  (+3.8%)
+tokenizer: llama3
+config                                    eng t/w  hin t/w  hin/eng  eng t/c  hin t/c  hin/eng
+original (reproduces REPORT_v0)             1.227    2.555    2.083    0.218    0.541    2.479
+only split -> whitespace                    1.243    2.605    2.096    0.218    0.541    2.479
+only lower -> False                         1.217    2.555    2.100    0.217    0.541    2.493
+only agg -> ratio_of_sums                   1.215    2.516    2.071    0.214    0.538    2.510
+only nfc -> False                           1.227    2.555    2.083    0.218    0.541    2.479
+only chars -> graphemes                     1.227    2.555    2.083    0.218    0.844    3.868
+all 3 code fixes (split, lower, agg)        1.218    2.557    2.100    0.212    0.538    2.537
+
+delta of hin/eng fertility ratio vs original:
+  only split -> whitespace                +0.013  (+0.6%)
+  only lower -> False                     +0.017  (+0.8%)
+  only agg -> ratio_of_sums               -0.012  (-0.6%)
+  only nfc -> False                       +0.000  (+0.0%)
+  only chars -> graphemes                 +0.000  (+0.0%)
+  all 3 code fixes (split, lower, agg)    +0.017  (+0.8%)
+tokenizer: gemma
+config                                    eng t/w  hin t/w  hin/eng  eng t/c  hin t/c  hin/eng
+original (reproduces REPORT_v0)             1.188    1.880    1.583    0.212    0.400    1.881
+only split -> whitespace                    1.204    1.923    1.598    0.212    0.400    1.881
+only lower -> False                         1.175    1.880    1.600    0.211    0.400    1.895
+only agg -> ratio_of_sums                   1.177    1.871    1.589    0.208    0.400    1.927
+only nfc -> False                           1.188    1.880    1.583    0.212    0.400    1.881
+only chars -> graphemes                     1.188    1.880    1.583    0.212    0.618    2.911
+all 3 code fixes (split, lower, agg)        1.179    1.902    1.612    0.205    0.400    1.948
+
+delta of hin/eng fertility ratio vs original:
+  only split -> whitespace                +0.015  (+0.9%)
+  only lower -> False                     +0.017  (+1.1%)
+  only agg -> ratio_of_sums               +0.006  (+0.4%)
+  only nfc -> False                       +0.000  (+0.0%)
+  only chars -> graphemes                 +0.000  (+0.0%)
+  all 3 code fixes (split, lower, agg)    +0.029  (+1.9%)
+== 1. split(' ') vs split() ==
+  eng line 7: split(' ')=8 words, split()=7  -> ['Please', 'keep', 'the', 'books', '', 'in', 'the', 'cupboard.']
+  hin line 10: split(' ')=6 words, split()=5  -> ['किताबें', '', 'अलमारी', 'में', 'रखी', 'हैं।']
+
+== 2. lowercasing, GPT-2 tokens per English line (orig -> lower) ==
+  eng line 2: 8 -> 9 (+1)  words that change: ['Thursday.']
+  eng line 6: 10 -> 11 (+1)  words that change: ['NASA']
+  eng line 10: 12 -> 13 (+1)  words that change: ['GPU']
+  total eng tokens: 96 cased vs 99 lowercased
+  total hin tokens: 459 cased vs 459 lowercased (Devanagari has no case)
+
+== 3. NFC ==
+  eng: NFC(text) == text -> True; NFD would change False
+  hin: NFC(text) == text -> True; NFD would change False
+  'फ़' precomposed U+095E -> 2 gpt2 tokens; PHA+NUKTA -> 4 tokens; NFC maps both to the same string: True
+  in context 'दफ़्तर': 10 vs 12 gpt2 tokens
+
+== 4. are the files parallel? (line i of each, side by side) ==
+   1 | Bengaluru International Airport handled recor | मुझे सुबह की चाय बहुत पसंद है।
+   2 | The Quarterly Review meeting moved to Thursda | बेंगलुरु में आज हल्की बारिश हो रही है।
+   3 | I bought this book yesterday from a small sho | यह किताब मैंने कल ही खरीदी थी।
+   4 | Children are playing cricket on the ground.   | हम अगले हफ़्ते मैसूर जा रहे हैं।
+   5 | The train arrived exactly on time.            | क्या तुमने खाना खा लिया?
+   6 | NASA and ISRO announced a joint mission updat | ट्रेन ठीक समय पर पहुँची।
+   7 | Please keep the books  in the cupboard.       | बच्चे मैदान में क्रिकेट खेल रहे हैं।
+   8 | We are visiting Mysuru next week.             | मुझे थोड़ा पानी चाहिए।
+   9 | Do you want tea or coffee?                    | आज दफ़्तर में बहुत काम था।
+  10 | The GPU cluster ran out of memory during the  | किताबें  अलमारी में रखी हैं।
+
+== 5. code points / graphemes / UTF-8 bytes per whitespace word ==
+  eng: 4.86 code points/word, 4.86 graphemes/word, 4.86 bytes/word
+  hin: 3.90 code points/word, 2.23 graphemes/word, 11.67 bytes/word
+
+== 6. tokens per UTF-8 byte (1.0 = no compression at all) ==
+  gpt2    eng 0.214   hin 0.601   hin/eng 2.80
+  llama3  eng 0.212   hin 0.204   hin/eng 0.96
+  gemma   eng 0.205   hin 0.152   hin/eng 0.74
+
+== 7. the 4 pairs that are translations: per-word vs per-sentence ratio ==
+  gpt2    tokens/sentence hin/eng = 5.74   tokens/word hin/eng = 6.21   (words: eng 26, hin 24)
+  llama3  tokens/sentence hin/eng = 1.88   tokens/word hin/eng = 2.04   (words: eng 26, hin 24)
+  gemma   tokens/sentence hin/eng = 1.59   tokens/word hin/eng = 1.73   (words: eng 26, hin 24)
+
+== 8. tok/char ratio = tok/word ratio x (words/char ratio) at corpus level ==
+  (t/c)_hin/(t/c)_eng = 7.3862;  fert ratio x (w/c ratio) = 7.3862  -> same numerator, not independent
+tok    lang  words/eng-word  premium per doc  premium per word
+gpt2   hin             1.15             8.68              7.55
+gpt2   kan             0.70            14.67             21.06
+gpt2   tam             0.73            19.73             26.84
+gpt2   mal             0.47            15.12             32.41
+llama3 hin             1.15             2.83              2.46
+llama3 kan             0.70             9.44             13.55
+llama3 tam             0.73             9.74             13.25
+llama3 mal             0.47             8.65             18.54
+gemma  hin             1.15             1.88              1.64
+gemma  kan             0.70             3.61              5.18
+gemma  tam             0.73             3.22              4.39
+gemma  mal             0.47             3.02              6.48
+Corpus: tests/pairs4 (4 parallel sentences per language)
+
+### Raw rates (tokens per unit)
+
+| tokenizer | lang | tok/word | tok/grapheme | tok/byte | tok/sentence |
+|---|---|---|---|---|---|
+| gpt2 | eng | 1.269 | 0.223 | 0.223 | 8.2 |
+| gpt2 | hin | 8.083 | 2.587 | 0.612 | 48.5 |
+| llama3 | eng | 1.231 | 0.216 | 0.216 | 8.0 |
+| llama3 | hin | 2.542 | 0.813 | 0.192 | 15.2 |
+| gemma | eng | 1.192 | 0.209 | 0.209 | 7.8 |
+| gemma | hin | 2.083 | 0.667 | 0.158 | 12.5 |
+
+### Premium vs English implied by each denominator (1.00 = same cost as English)
+
+| tokenizer | lang | per word | per grapheme | per byte | **per parallel sentence** [95% CI] |
+|---|---|---|---|---|---|
+| gpt2 | hin | 6.37 | 11.60 | 2.75 | **5.88** [5.08, 6.91] |
+| llama3 | hin | 2.06 | 3.76 | 0.89 | **1.91** [1.67, 2.22] |
+| gemma | hin | 1.75 | 3.18 | 0.75 | **1.61** [1.53, 1.71] |
+== B1 ==
+KV bytes/token = 2 (K,V) x 28 layers x 8 kv_heads x 128 head_dim x 2 B = 114,688 B = 112 KiB
+KV bytes per 4096-token sequence = 469,762,048 B = 448 MiB
+[GB=1e9] 24x0.92=22.08 - weights 8.40 - overhead 1.6 = KV budget 12.08 -> 105,329 tokens -> 25.72 seqs of 4096
+[GiB=2^30] 24x0.92=22.08 - weights 7.82 - overhead 1.6 = KV budget 12.66 -> 118,497 tokens -> 28.93 seqs of 4096
+
+Check against log: predicted peak KV util = batch x (prompt+gen) / capacity (GB=1e9 capacity)
+  bs prompt  need_tok pred_util log_util preempt bs-preempt
+   1    512       768     0.007     0.01       0          1
+   2    512     1,536     0.015     0.01       0          2
+   4    512     3,072     0.029     0.03       0          4
+   8    512     6,144     0.058     0.06       0          8
+  16    512    12,288     0.117     0.12       0         16
+  32    512    24,576     0.233     0.23       0         32
+  64    512    49,152     0.467     0.47       0         64
+   4   3584    16,384     0.156     0.16       0          4
+   8   3584    32,768     0.311     0.31       0          8
+  16   3584    65,536     0.622     0.62       0         16
+  24   3584    98,304     0.933     0.93       0         24
+  32   3584   131,072     1.244     0.97       7         25
+  48   3584   196,608     1.867     0.97      23         25
+
+== B3: what reported_tok_s counts ==
+  bs prompt reported (p+g)*n/wall  g*n/wall reported*g/(p+g) bs*1000/itl e2e_p95/wall
+   1    512     70.2         70.2      23.4             23.4        23.0         1.18
+   2    512    132.3        132.3      44.1             44.1        46.4         1.12
+   4    512    261.0        261.0      87.0             87.0        88.2         1.14
+   8    512    495.4        495.5     165.2            165.1       170.8         1.14
+  16    512    883.2        883.4     294.5            294.4       331.1         1.12
+  32    512   1489.6       1489.5     496.5            496.5       569.7         1.12
+  64    512   2267.3       2267.2     755.7            755.8       942.4         1.12
+   4   3584    565.4        565.4      70.7             70.7        77.9         1.13
+   8   3584    902.6        902.7     112.8            112.8       128.5         1.10
+  16   3584   1311.4       1311.5     163.9            163.9       207.3         1.09
+  24   3584   1607.4       1607.3     200.9            200.9       249.8         1.13
+  32   3584   1384.0       1383.9     173.0            173.0       314.4         1.03
+  48   3584   1298.5       1298.5     162.3            162.3       480.0         0.70
+
+== B2: decode step lower bound from memory bandwidth (weights + KV read once per step) ==
+bs   4: running<=  4  bytes/step  10.2 GB -> >=  33.9 ms   observed ITL p50  51.33 ms
+bs   8: running<=  8  bytes/step  11.9 GB -> >=  39.7 ms   observed ITL p50  62.26 ms
+bs  16: running<= 16  bytes/step  15.4 GB -> >=  51.5 ms   observed ITL p50  77.20 ms
+bs  24: running<= 24  bytes/step  19.0 GB -> >=  63.2 ms   observed ITL p50  96.07 ms
+bs  32: running<= 25  bytes/step  19.4 GB -> >=  64.7 ms   observed ITL p50 101.79 ms
+bs  48: running<= 25  bytes/step  19.4 GB -> >=  64.7 ms   observed ITL p50 100.00 ms
+
+batch 48 as two capped waves of 24: 2 x 61.16 = 122.32 s vs observed 151.41 s (19% less wall clock); goodput 200.9 vs 162.3 gen tok/s
+naive linear extrapolation of REPORT_v0: 1607.4 x 48/24 = 3215; observed batch 48 reported_tok_s = 1298.5
